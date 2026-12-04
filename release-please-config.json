@@ -6,9 +6,17 @@
       "component": "app",
       "include-component-in-tag": true,
       "extra-files": [
-        { "type": "generic", "path": "ugos/project.yaml" },
-        { "type": "generic", "path": "ugos/rootfs_common/docker-compose.yaml" }
-      ]
+        {
+          "type": "generic",
+          "path": "ugos/project.yaml"
+        },
+        {
+          "type": "generic",
+          "path": "ugos/rootfs_common/docker-compose.yaml"
+        }
+      ],
+      "bump-minor-pre-major": true,
+      "release-as": "0.1.0"
     }
   }
 }

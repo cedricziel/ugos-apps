@@ -1,23 +1,25 @@
 # ugos-apps
 
-Docker-app packages (`.upk`) for UGREEN UGOS Pro NAS devices (NASync series, amd64).
+A catalog of Docker apps for UGREEN UGOS Pro NAS devices (NASync series, amd64), plus the catalog app that installs them.
 
 ## Commands
 
-- `scripts/pack.sh apps/<app_id> <build> [out]`: bundle the compose images and run `ugcli check` + `ugcli pack`. Needs Docker; works on macOS (arm64) and Linux. ugcli is downloaded to `.cache/` and checked against a pinned SHA-256.
-- `scripts/release.sh apps/<app_id>...`: pack and publish a GitHub release (CI does this on merge).
-- `shellcheck scripts/*.sh`: lint.
+- `cargo run -q -p ugos-catalog -- validate [catalog/<id>]`: policy check for catalog entries (all if no path).
+- `cargo run -q -p ugos-catalog -- build catalog dist`: write `dist/catalog.json` and `dist/<id>.png`.
+- `cargo fmt --all --check && cargo clippy --all-targets -- -D warnings && cargo test`: Rust checks.
+- `shellcheck scripts/*.sh`: lint scripts.
+- `scripts/pack.sh <ugos-project-dir> <build> [out]`: build a `.upk` with UGREEN's `ugcli` (for the catalog app itself). Needs Docker.
 
 ## Layout
 
-- `apps/<app_id>/project.yaml`: UGOS manifest, spec 2.1 (docs: http://developer.ugnas.com/en/doc/tools/project-yaml.html).
-- `apps/<app_id>/rootfs_common/docker-compose.yaml` and `icon.png` (256×256). Nothing else may live in `rootfs_common/`.
-- Image tars are never committed; `pack.sh` adds them to `rootfs_amd64/images/` in a staging copy.
+- `catalog/<app_id>/`: `app.yaml` (a subset of UGOS `project.yaml`, spec 2.1), `docker-compose.yaml`, `icon.png` (256×256).
+- `crates/catalog/`: entry model, policy (`Entry::validate`) and the `catalog.json` index. The catalog app reuses it.
+- Releases: `catalog-<YYYYMMDD>.<n>` carries `catalog.json` + icons and is never marked latest.
 
 ## Rules
 
-- `version:` in `project.yaml` equals the main image tag and carries `# renovate: image=<ref>` so Renovate bumps both files in one PR.
-- Image tags are pinned; `latest`, `privileged`, `cap_add`, host networking and host PID/IPC are rejected by ugcli.
-- Compose variables must be declared in `parameters` (or be `TZ`). Unset optional parameters drop their line from the rendered compose file.
-- Release tags are `<app_id>-<x.y.z>.<bbbb>`; the build number counts existing releases of that version.
-- Installing on a NAS needs a UGREEN developer authorization (`ugdev.sig`) for that device.
+- The catalog app controls Docker with root-equivalent rights, so every policy rule in `crates/catalog/src/lib.rs` is a security boundary. Add a test in `crates/catalog/tests/policy.rs` for each rule.
+- `version:` in `app.yaml` equals the main image tag and carries `# renovate: image=<ref>`, so Renovate bumps both files in one PR.
+- Images are pinned; no `privileged`, `cap_add`, `devices`, `security_opt`, host network/PID/IPC, or absolute host mounts. Host folders only through `type: path` parameters.
+- Compose variables must be declared in `parameters` (or be `TZ`).
+- docs for the UGOS format: http://developer.ugnas.com/en/doc/tools/project-yaml.html

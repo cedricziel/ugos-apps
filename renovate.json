@@ -1,21 +1,36 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended"],
-  "enabledManagers": ["docker-compose", "custom.regex"],
-  "assignees": ["cedricziel"],
+  "extends": [
+    "config:recommended"
+  ],
+  "enabledManagers": [
+    "docker-compose",
+    "custom.regex",
+    "cargo"
+  ],
+  "assignees": [
+    "cedricziel"
+  ],
   "customManagers": [
     {
       "customType": "regex",
-      "description": "Keep an app's project.yaml version in step with its main image tag",
-      "managerFilePatterns": ["/^apps/[^/]+/project\\.yaml$/"],
-      "matchStrings": ["version: (?<currentValue>\\S+) # renovate: image=(?<depName>\\S+)"],
+      "description": "Keep an entry's app.yaml version in step with its main image tag",
+      "managerFilePatterns": [
+        "/^catalog/[^/]+/app\\.yaml$/"
+      ],
+      "matchStrings": [
+        "version: (?<currentValue>\\S+) # renovate: image=(?<depName>\\S+)"
+      ],
       "datasourceTemplate": "docker"
     }
   ],
   "packageRules": [
     {
-      "description": "One PR per app image: compose tag and project.yaml version move together",
-      "matchManagers": ["docker-compose", "custom.regex"],
+      "description": "One PR per catalog image: compose tag and app.yaml version move together",
+      "matchManagers": [
+        "docker-compose",
+        "custom.regex"
+      ],
       "groupName": "{{depName}}"
     }
   ]

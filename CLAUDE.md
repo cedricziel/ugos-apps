@@ -28,7 +28,8 @@ A catalog of Docker apps for UGREEN UGOS Pro NAS devices (NASync series, amd64),
 ## Rules
 
 - The catalog app controls Docker with root-equivalent rights, so every policy rule in `crates/catalog/src/lib.rs` is a security boundary. Add a test in `crates/catalog/tests/policy.rs` for each rule.
-- `version:` in `app.yaml` equals the main image tag and carries `# renovate: image=<ref>`, so Renovate bumps both files in one PR.
+- `image:` in `app.yaml` names the main image's repository; its tag in the compose file is the app's version (any shape, e.g. `4.0.15.2941-ls290`). Renovate only bumps the compose file.
+- `parameters[].default` (catalog extension) prefills the install form and fills unset values.
 - Images are pinned; no `privileged`, `cap_add`, `devices`, `security_opt`, host network/PID/IPC, or absolute host mounts. Host folders only through `type: path` parameters.
 - Compose variables must be declared in `parameters` (or be `TZ`). Each entry publishes its own host port, from 30300 up.
 - `parameters[].test_value` is a catalog-only extension for smoke tests; it never reaches `catalog.json`.

@@ -25,7 +25,9 @@ const BUILTIN_VARIABLES: &[&str] = &["TZ"];
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct Manifest {
     pub app_id: String,
-    pub version: String,
+    /// The main image's repository (`ghcr.io/owner/app`); its tag in the compose file is the app's version.
+    #[serde(default)]
+    pub image: Option<String>,
     pub port: Option<u16>,
     #[serde(default)]
     pub open_type: Option<String>,
@@ -59,6 +61,9 @@ pub struct Parameter {
     /// Catalog extension, not part of UGOS: the value smoke tests use for this parameter.
     #[serde(default, skip_serializing)]
     pub test_value: Option<String>,
+    /// Catalog extension: prefilled in the install form and used when no value is given.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub default: Option<String>,
     #[serde(default)]
     pub i18n: BTreeMap<String, ParameterText>,
 }
@@ -141,9 +146,6 @@ impl Entry {
                 m.app_id
             ));
         }
-        if !is_semver_core(&m.version) {
-            problems.push(format!("version {} must look like x.y.z", m.version));
-        }
 
         match m.i18n.get("en-US") {
             Some(t) if !t.name.is_empty() && !t.description.is_empty() && !t.author.is_empty() => {}
@@ -174,6 +176,14 @@ impl Entry {
         services(&compose)
             .filter_map(|(_, s)| s.get("image").and_then(Value::as_str).map(str::to_owned))
             .collect()
+    }
+
+    /// The tag of the main image in the compose file, e.g. `1.2.3` or `4.0.15.2941-ls290`.
+    pub fn version(&self) -> Option<String> {
+        let image = self.manifest.image.as_deref()?;
+        self.images()
+            .into_iter()
+            .find_map(|i| i.strip_prefix(&format!("{image}:")).map(str::to_owned))
     }
 
     fn check_compose(&self, compose: &Value, problems: &mut Vec<String>) {
@@ -267,28 +277,14 @@ impl Entry {
             }
         }
 
-        match renovate_image(&self.manifest_text) {
-            None => {
-                problems.push("version line needs a `# renovate: image=<ref>` annotation".into())
-            }
-            Some(annotated) => {
-                let tag = self
-                    .images()
-                    .into_iter()
-                    .find_map(|i| i.strip_prefix(&format!("{annotated}:")).map(str::to_owned));
-                match tag {
-                    None => problems.push(format!(
-                        "renovate image {annotated} is not used in {COMPOSE_FILE}"
-                    )),
-                    Some(tag) if tag.trim_start_matches('v') != m.version => {
-                        problems.push(format!(
-                            "version {} must equal the tag {tag} of {annotated}",
-                            m.version
-                        ))
-                    }
-                    Some(_) => {}
-                }
-            }
+        match &m.image {
+            None => problems.push(format!(
+                "{MANIFEST_FILE} needs `image: <repository>` naming the main image"
+            )),
+            Some(image) if self.version().is_none() => problems.push(format!(
+                "image {image} is not used with a tag in {COMPOSE_FILE}"
+            )),
+            Some(_) => {}
         }
     }
 }
@@ -339,6 +335,14 @@ pub fn render_compose(
     values: &BTreeMap<String, String>,
     isolated: bool,
 ) -> Result<String> {
+    let mut values = values.clone();
+    for p in parameters {
+        if let Some(default) = &p.default
+            && values.get(&p.key).is_none_or(String::is_empty)
+        {
+            values.insert(p.key.clone(), default.clone());
+        }
+    }
     let missing: Vec<&str> = parameters
         .iter()
         .filter(|p| p.required && values.get(&p.key).is_none_or(String::is_empty))
@@ -349,7 +353,7 @@ pub fn render_compose(
     }
 
     let mut compose: Value = yaml_serde::from_str(compose_text)?;
-    substitute(&mut compose, values);
+    substitute(&mut compose, &values);
     if isolated && let Some(services) = compose.get_mut("services").and_then(Value::as_mapping_mut)
     {
         for (_, service) in services.iter_mut() {
@@ -380,16 +384,18 @@ fn substitute(node: &mut Value, values: &BTreeMap<String, String>) {
     }
 }
 
-/// Throwaway values for every parameter, for smoke tests: random secrets, a folder
-/// per path parameter under `path_root`, `1` for numbers and `test` for strings.
+/// Throwaway values for every parameter, for smoke tests: a folder per path parameter
+/// under `path_root` (never a default host path), then `test_value`, `default`, random
+/// secrets, `1` for numbers and `test` for strings.
 pub fn test_values(entry: &Entry, path_root: &Path) -> BTreeMap<String, String> {
     let mut values = BTreeMap::from([("TZ".to_string(), "UTC".to_string())]);
     for p in &entry.manifest.parameters {
         let min = p.min_length.unwrap_or(0) as usize;
         let value = match p.kind.as_str() {
             _ if p.test_value.is_some() => p.test_value.clone().unwrap_or_default(),
-            "password" => random_hex(min.max(32)),
             "path" => path_root.join(&p.key).display().to_string(),
+            _ if p.default.is_some() => p.default.clone().unwrap_or_default(),
+            "password" => random_hex(min.max(32)),
             "number" => "1".into(),
             _ => format!("{:x<min$}", "test"),
         };
@@ -444,7 +450,7 @@ pub fn index(entries: &[Entry]) -> Index {
         .iter()
         .map(|e| IndexApp {
             id: e.manifest.app_id.clone(),
-            version: e.manifest.version.clone(),
+            version: e.version().unwrap_or_default(),
             port: e.manifest.port,
             tags: e.manifest.tag_types.clone(),
             icon: format!("{}.png", e.manifest.app_id),
@@ -466,14 +472,6 @@ fn services(compose: &Value) -> impl Iterator<Item = (String, &Value)> {
         .into_iter()
         .flatten()
         .map(|(k, v)| (k.as_str().unwrap_or_default().to_owned(), v))
-}
-
-fn is_semver_core(v: &str) -> bool {
-    let parts: Vec<&str> = v.split('.').collect();
-    parts.len() == 3
-        && parts
-            .iter()
-            .all(|p| !p.is_empty() && p.chars().all(|c| c.is_ascii_digit()))
 }
 
 fn is_pinned(image: &str) -> bool {
@@ -530,14 +528,6 @@ fn variables(text: &str) -> BTreeSet<String> {
         rest = &after[end..];
     }
     found
-}
-
-fn renovate_image(manifest_text: &str) -> Option<String> {
-    manifest_text
-        .lines()
-        .find(|l| l.trim_start().starts_with("version:"))?
-        .split_once("# renovate: image=")
-        .map(|(_, image)| image.trim().to_owned())
 }
 
 fn check_icon(icon: &[u8], problems: &mut Vec<String>) {

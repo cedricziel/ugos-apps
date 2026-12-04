@@ -271,8 +271,8 @@
                 required: p.required && !installed,
                 placeholder,
                 minlength: p.min_length,
-               
                 pattern: p.verify_regexp,
+                value: installed ? null : p.default,
                 autocomplete: "off",
               }),
               t.description ? el("small", {}, t.description) : null,

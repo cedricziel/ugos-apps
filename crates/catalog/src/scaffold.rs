@@ -72,16 +72,15 @@ pub fn free_port(used: &BTreeSet<u16>) -> u16 {
 
 /// Draft `app.yaml` and `docker-compose.yaml` for `image` (`repo:tag`), published on `host_port`.
 pub fn scaffold(app_id: &str, image: &str, info: &ImageInfo, host_port: u16) -> Files {
-    let (repo, tag) = split_image(image);
+    let (repo, _) = split_image(image);
     let service = app_id.rsplit('.').next().unwrap_or(app_id);
     let oci = |key: &str| info.label(&format!("org.opencontainers.image.{key}"));
     let quote = |s: &str| serde_json::to_string(s).expect("string serializes");
 
     let port = info.tcp_ports.first().map(|_| host_port);
     let mut app = format!(
-        "spec_version: \"2.1\"\napp_id: {app_id}\nversion: {version} # renovate: image={repo}\n\
+        "spec_version: \"2.1\"\napp_id: {app_id}\nimage: {repo}\n\
          support_arch: [amd64]\nproduct_series: [nasync]\ntag_types: [utility]\nis_docker_app: true\n",
-        version = tag.trim_start_matches('v'),
     );
     if let Some(port) = port {
         app += &format!("port: {port}\n");

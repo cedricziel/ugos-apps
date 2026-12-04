@@ -5,7 +5,7 @@ use ugos_catalog::Entry;
 
 const MANIFEST: &str = r#"spec_version: "2.1"
 app_id: com.example.demo
-version: 1.2.3 # renovate: image=ghcr.io/example/demo
+image: ghcr.io/example/demo
 support_arch: [amd64]
 tag_types: [utility]
 is_docker_app: true
@@ -135,11 +135,14 @@ fn rejects_undeclared_variables() {
 }
 
 #[test]
-fn requires_version_to_match_the_annotated_image_tag() {
-    let manifest = MANIFEST.replace("version: 1.2.3 #", "version: 1.2.4 #");
-    assert_flags(&problems(&manifest, COMPOSE), "version");
-    let manifest = MANIFEST.replace(" # renovate: image=ghcr.io/example/demo", "");
-    assert_flags(&problems(&manifest, COMPOSE), "renovate");
+fn requires_the_main_image_to_be_used_by_compose() {
+    let manifest = MANIFEST.replace(
+        "image: ghcr.io/example/demo",
+        "image: ghcr.io/example/other",
+    );
+    assert_flags(&problems(&manifest, COMPOSE), "ghcr.io/example/other");
+    let manifest = MANIFEST.replace("image: ghcr.io/example/demo\n", "");
+    assert_flags(&problems(&manifest, COMPOSE), "image");
 }
 
 #[test]
@@ -197,6 +200,7 @@ fn index_lists_entries_sorted_with_compose_and_icon_names() {
     assert_eq!(apps[0]["id"], "com.example.alpha");
     assert_eq!(apps[1]["id"], "com.example.demo");
     assert_eq!(apps[1]["version"], "1.2.3");
+    assert_eq!(apps[1]["parameters"][0]["default"], serde_json::Value::Null);
     assert_eq!(apps[1]["icon"], "com.example.demo.png");
     assert_eq!(apps[1]["images"][0], "ghcr.io/example/demo:1.2.3");
     assert_eq!(apps[1]["i18n"]["en-US"]["name"], "Demo");
@@ -225,4 +229,20 @@ fn rejects_relative_host_mounts() {
         "      - ./config:/config\n      - cache:/cache\n",
     );
     assert_flags(&problems(MANIFEST, &compose), "./config");
+}
+
+#[test]
+fn version_is_the_main_image_tag_whatever_its_shape() {
+    let root = tempfile::tempdir().unwrap();
+    let compose = COMPOSE.replace("demo:1.2.3", "demo:4.0.15.2941-ls290");
+    let dir = write_entry(
+        root.path(),
+        "com.example.demo",
+        MANIFEST,
+        &compose,
+        &png(256, 256),
+    );
+    let entry = Entry::load(&dir).unwrap();
+    assert_eq!(entry.validate(), Vec::<String>::new());
+    assert_eq!(entry.version().as_deref(), Some("4.0.15.2941-ls290"));
 }

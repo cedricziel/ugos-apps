@@ -5,40 +5,24 @@
   ],
   "enabledManagers": [
     "docker-compose",
-    "custom.regex",
     "cargo",
     "dockerfile"
   ],
   "assignees": [
     "cedricziel"
   ],
-  "customManagers": [
-    {
-      "customType": "regex",
-      "description": "Keep an entry's app.yaml version in step with its main image tag",
-      "managerFilePatterns": [
-        "/^catalog/[^/]+/app\\.yaml$/"
-      ],
-      "matchStrings": [
-        "version: (?<currentValue>\\S+) # renovate: image=(?<depName>\\S+)"
-      ],
-      "datasourceTemplate": "docker"
-    }
-  ],
   "packageRules": [
     {
-      "description": "One PR per catalog image: compose tag and app.yaml version move together",
-      "matchManagers": [
-        "docker-compose",
-        "custom.regex"
+      "description": "LinuxServer.io tags: <upstream version>-ls<build>",
+      "matchPackageNames": [
+        "lscr.io/linuxserver/**"
       ],
-      "groupName": "{{depName}}"
+      "versioning": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)(?:\\.(?<build>\\d+))?-ls(?<revision>\\d+)$"
     },
     {
       "description": "Patch updates of catalog images merge once validation and the smoke test pass",
       "matchManagers": [
-        "docker-compose",
-        "custom.regex"
+        "docker-compose"
       ],
       "matchUpdateTypes": [
         "patch"

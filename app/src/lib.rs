@@ -294,6 +294,7 @@ pub fn router(state: AppState) -> Router {
         .route("/api/icons/{file}", get(icon))
         .route_layer(middleware::from_fn_with_state(state.clone(), require_admin));
     Router::new()
+        .route("/", get(|| async { axum::response::Html(include_str!("index.html")) }))
         .route("/healthz", get(|| async { "ok" }))
         .merge(api)
         .with_state(state)

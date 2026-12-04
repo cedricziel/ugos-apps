@@ -23,6 +23,6 @@ jobs:
         with:
           fetch-depth: 0
       - name: Build the index
-        run: cargo run -q --locked -p ugos-catalog -- build catalog dist
+        run: cargo run -q --locked -p ugos-catalog -- build dist
       - name: Publish catalog-<date>.<n>
         run: scripts/release-catalog.sh dist

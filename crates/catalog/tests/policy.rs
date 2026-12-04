@@ -203,3 +203,17 @@ fn index_lists_entries_sorted_with_compose_and_icon_names() {
     assert_eq!(apps[1]["parameters"][1]["type"], "password");
     assert!(apps[1]["compose"].as_str().unwrap().contains("${TOKEN}"));
 }
+
+#[test]
+fn reports_a_missing_icon_as_a_problem() {
+    let root = tempfile::tempdir().unwrap();
+    let dir = write_entry(
+        root.path(),
+        "com.example.demo",
+        MANIFEST,
+        COMPOSE,
+        &png(256, 256),
+    );
+    fs::remove_file(dir.join("icon.png")).unwrap();
+    assert_flags(&Entry::load(&dir).unwrap().validate(), "missing");
+}

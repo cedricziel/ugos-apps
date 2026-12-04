@@ -13,6 +13,8 @@ use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use yaml_serde::Value;
 
+pub mod scaffold;
+
 pub const MANIFEST_FILE: &str = "app.yaml";
 pub const COMPOSE_FILE: &str = "docker-compose.yaml";
 pub const ICON_FILE: &str = "icon.png";
@@ -102,7 +104,7 @@ impl Entry {
             manifest,
             manifest_text,
             compose_text,
-            icon: read(ICON_FILE)?,
+            icon: fs::read(dir.join(ICON_FILE)).unwrap_or_default(),
         })
     }
 
@@ -284,6 +286,80 @@ impl Entry {
     }
 }
 
+/// Policy problems of all entries, prefixed with the app ID, plus rules that span
+/// entries: no two apps may publish the same host port.
+pub fn validate_all(entries: &[Entry]) -> Vec<String> {
+    let mut problems: Vec<String> = entries
+        .iter()
+        .flat_map(|e| {
+            e.validate()
+                .into_iter()
+                .map(move |p| format!("{}: {p}", e.manifest.app_id))
+        })
+        .collect();
+    let mut owners: BTreeMap<u16, &str> = BTreeMap::new();
+    for e in entries {
+        if let Some(port) = e.manifest.port
+            && let Some(first) = owners.insert(port, &e.manifest.app_id)
+        {
+            problems.push(format!(
+                "{}: port {port} is already used by {first}",
+                e.manifest.app_id
+            ));
+        }
+    }
+    problems
+}
+
+/// The compose file with every `${VAR}` replaced from `values`, ready for `docker compose`.
+///
+/// Substitution happens on parsed YAML strings, so a value can never inject YAML.
+/// Required parameters must have a non-empty value. With `isolated`, published
+/// ports move to random loopback ports so a test run cannot collide with real apps.
+pub fn render(entry: &Entry, values: &BTreeMap<String, String>, isolated: bool) -> Result<String> {
+    let missing: Vec<&str> = entry
+        .manifest
+        .parameters
+        .iter()
+        .filter(|p| p.required && values.get(&p.key).is_none_or(String::is_empty))
+        .map(|p| p.key.as_str())
+        .collect();
+    if !missing.is_empty() {
+        anyhow::bail!("missing required parameters: {}", missing.join(", "));
+    }
+
+    let mut compose: Value = yaml_serde::from_str(&entry.compose_text)?;
+    substitute(&mut compose, values);
+    if isolated && let Some(services) = compose.get_mut("services").and_then(Value::as_mapping_mut)
+    {
+        for (_, service) in services.iter_mut() {
+            if let Some(ports) = service.get_mut("ports").and_then(Value::as_sequence_mut) {
+                for port in ports.iter_mut() {
+                    if let Value::String(s) = port {
+                        let container = s.rsplit(':').next().unwrap_or(s).to_owned();
+                        *s = format!("127.0.0.1::{container}");
+                    }
+                }
+            }
+        }
+    }
+    Ok(yaml_serde::to_string(&compose)?)
+}
+
+fn substitute(node: &mut Value, values: &BTreeMap<String, String>) {
+    match node {
+        Value::String(s) => {
+            for var in variables(s) {
+                let value = values.get(&var).map(String::as_str).unwrap_or_default();
+                *s = s.replace(&format!("${{{var}}}"), value);
+            }
+        }
+        Value::Sequence(items) => items.iter_mut().for_each(|v| substitute(v, values)),
+        Value::Mapping(map) => map.iter_mut().for_each(|(_, v)| substitute(v, values)),
+        _ => {}
+    }
+}
+
 /// Load every entry under `root`, sorted by folder name.
 pub fn load_all(root: &Path) -> Result<Vec<Entry>> {
     let mut dirs: Vec<PathBuf> = fs::read_dir(root)?
@@ -418,6 +494,10 @@ fn renovate_image(manifest_text: &str) -> Option<String> {
 
 fn check_icon(icon: &[u8], problems: &mut Vec<String>) {
     const SIGNATURE: &[u8] = b"\x89PNG\r\n\x1a\n";
+    if icon.is_empty() {
+        problems.push(format!("{ICON_FILE} is missing; add a 256×256 PNG"));
+        return;
+    }
     if icon.len() < 24 || &icon[..8] != SIGNATURE || &icon[12..16] != b"IHDR" {
         problems.push(format!("{ICON_FILE} must be a PNG"));
         return;

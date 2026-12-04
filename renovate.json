@@ -1,0 +1,22 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "enabledManagers": ["docker-compose", "custom.regex"],
+  "assignees": ["cedricziel"],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Keep an app's project.yaml version in step with its main image tag",
+      "managerFilePatterns": ["/^apps/[^/]+/project\\.yaml$/"],
+      "matchStrings": ["version: (?<currentValue>\\S+) # renovate: image=(?<depName>\\S+)"],
+      "datasourceTemplate": "docker"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "One PR per app image: compose tag and project.yaml version move together",
+      "matchManagers": ["docker-compose", "custom.regex"],
+      "groupName": "{{depName}}"
+    }
+  ]
+}

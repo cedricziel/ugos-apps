@@ -151,6 +151,7 @@ parameters:
   - { key: NAME, type: string, i18n: { en-US: { name: N, description: N } } }
   - { key: URL, type: string, test_value: "http://localhost:8080", i18n: { en-US: { name: U, description: U } } }
   - { key: PUID, type: number, default: "1000", i18n: { en-US: { name: P, description: P } } }
+  - { key: MEDIA, type: path, default: "/volume1/media", i18n: { en-US: { name: M, description: M } } }
 i18n: { en-US: { name: Demo, description: Demo app, author: Example } }
 "#;
     write(&dir, app_yaml, "services: {}\n");
@@ -163,6 +164,7 @@ i18n: { en-US: { name: Demo, description: Demo app, author: Example } }
     assert_eq!(values["NAME"], "test");
     assert_eq!(values["URL"], "http://localhost:8080");
     assert_eq!(values["PUID"], "1000");
+    assert!(values["MEDIA"].ends_with("MEDIA"), "{}", values["MEDIA"]);
     assert_eq!(values["TZ"], "UTC");
 }
 

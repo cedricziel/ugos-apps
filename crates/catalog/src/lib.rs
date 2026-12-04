@@ -384,17 +384,18 @@ fn substitute(node: &mut Value, values: &BTreeMap<String, String>) {
     }
 }
 
-/// Throwaway values for every parameter, for smoke tests: random secrets, a folder
-/// per path parameter under `path_root`, `1` for numbers and `test` for strings.
+/// Throwaway values for every parameter, for smoke tests: a folder per path parameter
+/// under `path_root` (never a default host path), then `test_value`, `default`, random
+/// secrets, `1` for numbers and `test` for strings.
 pub fn test_values(entry: &Entry, path_root: &Path) -> BTreeMap<String, String> {
     let mut values = BTreeMap::from([("TZ".to_string(), "UTC".to_string())]);
     for p in &entry.manifest.parameters {
         let min = p.min_length.unwrap_or(0) as usize;
         let value = match p.kind.as_str() {
             _ if p.test_value.is_some() => p.test_value.clone().unwrap_or_default(),
+            "path" => path_root.join(&p.key).display().to_string(),
             _ if p.default.is_some() => p.default.clone().unwrap_or_default(),
             "password" => random_hex(min.max(32)),
-            "path" => path_root.join(&p.key).display().to_string(),
             "number" => "1".into(),
             _ => format!("{:x<min$}", "test"),
         };

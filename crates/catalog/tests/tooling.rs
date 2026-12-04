@@ -137,3 +137,29 @@ i18n: { en-US: { name: Demo, description: Demo app, author: Example } }
         "{isolated}"
     );
 }
+
+#[test]
+fn test_values_cover_every_parameter_type() {
+    let root = tempfile::tempdir().unwrap();
+    let dir = root.path().join("com.example.demo");
+    let app_yaml = r#"app_id: com.example.demo
+version: 1.0.0 # renovate: image=docker.io/example/demo
+parameters:
+  - { key: SECRET, type: password, required: true, min_length: 16, i18n: { en-US: { name: S, description: S } } }
+  - { key: DATA, type: path, required: true, i18n: { en-US: { name: D, description: D } } }
+  - { key: COUNT, type: number, i18n: { en-US: { name: C, description: C } } }
+  - { key: NAME, type: string, i18n: { en-US: { name: N, description: N } } }
+  - { key: URL, type: string, test_value: "http://localhost:8080", i18n: { en-US: { name: U, description: U } } }
+i18n: { en-US: { name: Demo, description: Demo app, author: Example } }
+"#;
+    write(&dir, app_yaml, "services: {}\n");
+    let entry = Entry::load(&dir).unwrap();
+
+    let values = ugos_catalog::test_values(&entry, std::path::Path::new("/scratch"));
+    assert!(values["SECRET"].len() >= 16);
+    assert_eq!(values["DATA"], "/scratch/DATA");
+    assert_eq!(values["COUNT"], "1");
+    assert_eq!(values["NAME"], "test");
+    assert_eq!(values["URL"], "http://localhost:8080");
+    assert_eq!(values["TZ"], "UTC");
+}

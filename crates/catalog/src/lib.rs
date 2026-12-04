@@ -56,6 +56,9 @@ pub struct Parameter {
     pub max_length: Option<u32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub verify_regexp: Option<String>,
+    /// Catalog extension, not part of UGOS: the value smoke tests use for this parameter.
+    #[serde(default, skip_serializing)]
+    pub test_value: Option<String>,
     #[serde(default)]
     pub i18n: BTreeMap<String, ParameterText>,
 }
@@ -358,6 +361,34 @@ fn substitute(node: &mut Value, values: &BTreeMap<String, String>) {
         Value::Mapping(map) => map.iter_mut().for_each(|(_, v)| substitute(v, values)),
         _ => {}
     }
+}
+
+/// Throwaway values for every parameter, for smoke tests: random secrets, a folder
+/// per path parameter under `path_root`, `1` for numbers and `test` for strings.
+pub fn test_values(entry: &Entry, path_root: &Path) -> BTreeMap<String, String> {
+    let mut values = BTreeMap::from([("TZ".to_string(), "UTC".to_string())]);
+    for p in &entry.manifest.parameters {
+        let min = p.min_length.unwrap_or(0) as usize;
+        let value = match p.kind.as_str() {
+            _ if p.test_value.is_some() => p.test_value.clone().unwrap_or_default(),
+            "password" => random_hex(min.max(32)),
+            "path" => path_root.join(&p.key).display().to_string(),
+            "number" => "1".into(),
+            _ => format!("{:x<min$}", "test"),
+        };
+        values.insert(p.key.clone(), value);
+    }
+    values
+}
+
+fn random_hex(len: usize) -> String {
+    use std::hash::{BuildHasher, RandomState};
+    let mut out = String::new();
+    while out.len() < len {
+        out += &format!("{:016x}", RandomState::new().hash_one(out.len()));
+    }
+    out.truncate(len);
+    out
 }
 
 /// Load every entry under `root`, sorted by folder name.

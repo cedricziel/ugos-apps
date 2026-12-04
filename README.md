@@ -5,6 +5,14 @@ A catalog of self-hosted apps for UGREEN NAS devices running UGOS Pro, and a cat
 | App | ID | Source |
 | --- | --- | --- |
 | Folio | `com.cedricziel.folio` | [cedricziel/folio](https://github.com/cedricziel/folio) |
+| Jellyfin | `org.jellyfin.jellyfin` | [jellyfin/jellyfin](https://github.com/jellyfin/jellyfin) |
+| Lidarr | `org.linuxserver.lidarr` | [Lidarr/Lidarr](https://github.com/Lidarr/Lidarr) |
+| Prowlarr | `org.linuxserver.prowlarr` | [Prowlarr/Prowlarr](https://github.com/Prowlarr/Prowlarr) |
+| Radarr | `org.linuxserver.radarr` | [Radarr/Radarr](https://github.com/Radarr/Radarr) |
+| SABnzbd | `org.linuxserver.sabnzbd` | [sabnzbd/sabnzbd](https://github.com/sabnzbd/sabnzbd) |
+| Sonarr | `org.linuxserver.sonarr` | [Sonarr/Sonarr](https://github.com/Sonarr/Sonarr) |
+
+The media apps share one folder (default `/volume1/media`), mounted at `/data`, so downloads move into the libraries as instant hardlinks. Point the apps at each other by the NAS address and the port shown in the catalog.
 
 ## How it works
 

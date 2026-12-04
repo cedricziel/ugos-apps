@@ -21,7 +21,7 @@ case "$(docker version --format '{{.Server.Arch}}')" in
 esac
 ugcli="$cache/ugcli-$ugcli_version-linux-$arch"
 if [ ! -x "$ugcli" ]; then
-  curl -fsSL -o "$ugcli.tmp" "https://osswaf.ugnas.com/pro/ugcli/download/ugcli-v$ugcli_version-linux-$arch"
+  curl -fsSL --retry 5 --retry-all-errors --connect-timeout 30 -o "$ugcli.tmp" "https://osswaf.ugnas.com/pro/ugcli/download/ugcli-v$ugcli_version-linux-$arch"
   echo "$sha  $ugcli.tmp" | sha256sum -c - >/dev/null 2>&1 || echo "$sha  $ugcli.tmp" | shasum -a 256 -c - >/dev/null
   chmod 0755 "$ugcli.tmp" && mv "$ugcli.tmp" "$ugcli"
 fi

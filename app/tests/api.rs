@@ -336,3 +336,13 @@ async fn reports_running_state_from_docker() {
     let (_, body) = h.send("GET", "/api/apps", None, true).await;
     assert_eq!(body[0]["installed"]["status"], "running(1)");
 }
+
+#[tokio::test]
+async fn serves_the_ui_page() {
+    let h = Harness::new().await;
+    let req = Request::builder().uri("/").body(Body::empty()).unwrap();
+    let res = router(h.state.clone()).oneshot(req).await.unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+    let body = res.into_body().collect().await.unwrap().to_bytes();
+    assert!(String::from_utf8_lossy(&body).contains("<title>App Catalog</title>"));
+}

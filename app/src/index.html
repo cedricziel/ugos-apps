@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>App Catalog</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f6f7f9;
+        --card: #fff;
+        --text: #1d2330;
+        --muted: #5d6676;
+        --line: #e1e4ea;
+        --accent: #1f6feb;
+        --accent-text: #fff;
+        --ok: #1a7f37;
+        --warn: #9a6700;
+        --err: #cf222e;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #14171c;
+          --card: #1d2128;
+          --text: #e6e9ef;
+          --muted: #9aa3b2;
+          --line: #2d333d;
+          --accent: #4493f8;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font:
+          15px/1.45 system-ui,
+          -apple-system,
+          "Segoe UI",
+          sans-serif;
+        background: var(--bg);
+        color: var(--text);
+      }
+      header {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        padding: 16px 24px;
+        border-bottom: 1px solid var(--line);
+        background: var(--card);
+        position: sticky;
+        top: 0;
+      }
+      header h1 {
+        font-size: 18px;
+        margin: 0;
+        flex: 1;
+      }
+      input[type="search"] {
+        padding: 8px 10px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--bg);
+        color: var(--text);
+        min-width: 220px;
+      }
+      main {
+        padding: 24px;
+        display: grid;
+        gap: 16px;
+        grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .top {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+      }
+      .top img {
+        width: 48px;
+        height: 48px;
+        border-radius: 10px;
+      }
+      .top h2 {
+        font-size: 16px;
+        margin: 0;
+      }
+      .meta {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .desc {
+        margin: 0;
+        color: var(--muted);
+      }
+      .status {
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .status.running {
+        color: var(--ok);
+      }
+      .status.update {
+        color: var(--warn);
+      }
+      .status.other {
+        color: var(--muted);
+      }
+      .actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: auto;
+      }
+      button {
+        font: inherit;
+        padding: 8px 14px;
+        border-radius: 8px;
+        border: 1px solid var(--line);
+        background: var(--card);
+        color: var(--text);
+        cursor: pointer;
+      }
+      button.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: var(--accent-text);
+      }
+      button.danger {
+        color: var(--err);
+      }
+      button:disabled {
+        opacity: 0.6;
+        cursor: progress;
+      }
+      form {
+        display: grid;
+        gap: 10px;
+        border-top: 1px solid var(--line);
+        padding-top: 10px;
+      }
+      label {
+        display: grid;
+        gap: 4px;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      label small {
+        font-weight: 400;
+        color: var(--muted);
+      }
+      form input[type="text"],
+      form input[type="password"],
+      form input[type="number"] {
+        padding: 8px;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: var(--bg);
+        color: var(--text);
+        font: inherit;
+      }
+      .check {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        font-weight: 400;
+      }
+      .error {
+        color: var(--err);
+        font-size: 13px;
+        margin: 0;
+      }
+      #banner {
+        margin: 24px 24px 0;
+        padding: 12px 16px;
+        border-radius: 8px;
+        border: 1px solid var(--err);
+        color: var(--err);
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>App Catalog</h1>
+      <input
+        type="search"
+        id="filter"
+        placeholder="Search apps"
+        aria-label="Search apps"
+      />
+      <button id="refresh" type="button">Check for updates</button>
+    </header>
+    <div id="banner" role="alert"></div>
+    <main id="apps" aria-live="polite"></main>
+    <script>
+      const lang = navigator.language;
+      const text = (i18n, fallback) =>
+        (i18n && (i18n[lang] || i18n[lang.split("-")[0]] || i18n["en-US"])) ||
+        fallback;
+      const el = (tag, attrs = {}, ...children) => {
+        const node = document.createElement(tag);
+        for (const [k, v] of Object.entries(attrs)) {
+          if (k.startsWith("on")) node.addEventListener(k.slice(2), v);
+          else if (v !== false && v != null)
+            node.setAttribute(k, v === true ? "" : v);
+        }
+        node.append(...children.filter((c) => c != null));
+        return node;
+      };
+
+      async function api(path, body) {
+        const res = await fetch(
+          path,
+          body === undefined
+            ? {}
+            : {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(body),
+              },
+        );
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok)
+          throw new Error(data.error || `Request failed (${res.status})`);
+        return data;
+      }
+
+      function banner(message) {
+        const b = document.getElementById("banner");
+        b.textContent = message || "";
+        b.style.display = message ? "block" : "none";
+      }
+
+      function settingsForm(
+        app,
+        { submitLabel, onlyMissing, installed },
+        onSubmit,
+      ) {
+        const fields = app.parameters
+          .filter((p) => !onlyMissing || p.required)
+          .map((p) => {
+            const t = text(p.i18n, { name: p.key, description: "" });
+            const type =
+              p.type === "password"
+                ? "password"
+                : p.type === "number"
+                  ? "number"
+                  : "text";
+            const placeholder =
+              p.type === "path"
+                ? "/volume1/..."
+                : installed
+                  ? "Leave empty to keep the current value"
+                  : "";
+            return el(
+              "label",
+              {},
+              t.name + (p.required && !installed ? " *" : ""),
+              el("input", {
+                type,
+                name: p.key,
+                required: p.required && !installed,
+                placeholder,
+                minlength: p.min_length,
+               
+                pattern: p.verify_regexp,
+                autocomplete: "off",
+              }),
+              t.description ? el("small", {}, t.description) : null,
+            );
+          });
+        const error = el("p", { class: "error", role: "status" });
+        const submit = el(
+          "button",
+          { class: "primary", type: "submit" },
+          submitLabel,
+        );
+        const form = el(
+          "form",
+          {
+            onsubmit: async (e) => {
+              e.preventDefault();
+              const values = {};
+              for (const [k, v] of new FormData(form))
+                if (v !== "") values[k] = String(v);
+              submit.disabled = true;
+              error.textContent = "";
+              try {
+                await onSubmit(values);
+              } catch (err) {
+                error.textContent = err.message;
+                submit.disabled = false;
+              }
+            },
+          },
+          ...fields,
+          error,
+          el("div", { class: "actions" }, submit),
+        );
+        return form;
+      }
+
+      function card(app) {
+        const t = text(app.i18n, {
+          name: app.name,
+          description: app.description,
+        });
+        const inst = app.installed;
+        const status = !inst
+          ? null
+          : app.update_available
+            ? el(
+                "span",
+                { class: "status update" },
+                `Update to ${app.version} available`,
+              )
+            : el(
+                "span",
+                {
+                  class: `status ${inst.status.startsWith("running") ? "running" : "other"}`,
+                },
+                inst.status.startsWith("running") ? "Running" : inst.status,
+              );
+        const body = el("div", { class: "actions" });
+        const node = el(
+          "article",
+          {
+            class: "card",
+            "data-search":
+              `${t.name} ${t.description} ${app.tags.join(" ")}`.toLowerCase(),
+          },
+          el(
+            "div",
+            { class: "top" },
+            el("img", { src: app.icon, alt: "" }),
+            el(
+              "div",
+              {},
+              el("h2", {}, t.name),
+              el(
+                "div",
+                { class: "meta" },
+                `${inst ? inst.version : app.version}${app.port ? ` · port ${app.port}` : ""}`,
+              ),
+            ),
+          ),
+          el("p", { class: "desc" }, t.description),
+          status,
+          body,
+        );
+        const reload = () => load();
+        const show = (form) => {
+          body.replaceWith(form);
+        };
+
+        if (!inst) {
+          body.append(
+            el(
+              "button",
+              {
+                class: "primary",
+                onclick: () =>
+                  show(
+                    settingsForm(
+                      app,
+                      { submitLabel: "Install" },
+                      async (values) => {
+                        await api(`api/apps/${app.id}/install`, { values });
+                        reload();
+                      },
+                    ),
+                  ),
+              },
+              "Install",
+            ),
+          );
+        } else {
+          if (app.port)
+            body.append(
+              el(
+                "button",
+                {
+                  onclick: () =>
+                    window.open(
+                      `${location.protocol}//${location.hostname}:${app.port}/`,
+                      "_blank",
+                      "noopener",
+                    ),
+                },
+                "Open",
+              ),
+            );
+          if (app.update_available)
+            body.append(
+              el(
+                "button",
+                {
+                  class: "primary",
+                  onclick: async (e) => {
+                    e.target.disabled = true;
+                    try {
+                      await api(`api/apps/${app.id}/update`, { values: {} });
+                      reload();
+                    } catch (err) {
+                      show(
+                        settingsForm(
+                          app,
+                          {
+                            submitLabel: `Update to ${app.version}`,
+                            installed: true,
+                          },
+                          async (values) => {
+                            await api(`api/apps/${app.id}/update`, { values });
+                            reload();
+                          },
+                        ),
+                      );
+                      banner(err.message);
+                    }
+                  },
+                },
+                `Update to ${app.version}`,
+              ),
+            );
+          body.append(
+            el(
+              "button",
+              {
+                class: "danger",
+                onclick: () => {
+                  const keep = el("input", {
+                    type: "checkbox",
+                    name: "delete",
+                  });
+                  const error = el("p", { class: "error" });
+                  const confirmBtn = el(
+                    "button",
+                    { class: "danger", type: "submit" },
+                    "Uninstall",
+                  );
+                  show(
+                    el(
+                      "form",
+                      {
+                        onsubmit: async (e) => {
+                          e.preventDefault();
+                          confirmBtn.disabled = true;
+                          try {
+                            await api(`api/apps/${app.id}/uninstall`, {
+                              delete_data: keep.checked,
+                            });
+                            reload();
+                          } catch (err) {
+                            error.textContent = err.message;
+                            confirmBtn.disabled = false;
+                          }
+                        },
+                      },
+                      el(
+                        "label",
+                        { class: "check" },
+                        keep,
+                        "Also delete the app's data",
+                      ),
+                      error,
+                      el(
+                        "div",
+                        { class: "actions" },
+                        confirmBtn,
+                        el(
+                          "button",
+                          { type: "button", onclick: reload },
+                          "Cancel",
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              },
+              "Uninstall",
+            ),
+          );
+        }
+        return node;
+      }
+
+      async function load() {
+        try {
+          const apps = await api("api/apps");
+          banner("");
+          const main = document.getElementById("apps");
+          main.replaceChildren(...apps.map(card));
+          if (!apps.length)
+            main.append(
+              el(
+                "p",
+                {},
+                'The catalog is still loading. Try "Check for updates" in a moment.',
+              ),
+            );
+          applyFilter();
+        } catch (err) {
+          banner(err.message);
+        }
+      }
+
+      function applyFilter() {
+        const q = document.getElementById("filter").value.trim().toLowerCase();
+        for (const c of document.querySelectorAll(".card"))
+          c.hidden = q && !c.dataset.search.includes(q);
+      }
+
+      document.getElementById("filter").addEventListener("input", applyFilter);
+      document
+        .getElementById("refresh")
+        .addEventListener("click", async (e) => {
+          e.target.disabled = true;
+          try {
+            await api("api/catalog/refresh", {});
+            await load();
+          } catch (err) {
+            banner(err.message);
+          }
+          e.target.disabled = false;
+        });
+      load();
+    </script>
+  </body>
+</html>

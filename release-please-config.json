@@ -1,0 +1,14 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "packages": {
+    "app": {
+      "release-type": "simple",
+      "component": "app",
+      "include-component-in-tag": true,
+      "extra-files": [
+        { "type": "generic", "path": "ugos/project.yaml" },
+        { "type": "generic", "path": "ugos/rootfs_common/docker-compose.yaml" }
+      ]
+    }
+  }
+}

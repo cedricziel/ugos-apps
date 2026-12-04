@@ -6,7 +6,8 @@
   "enabledManagers": [
     "docker-compose",
     "custom.regex",
-    "cargo"
+    "cargo",
+    "dockerfile"
   ],
   "assignees": [
     "cedricziel"
@@ -43,6 +44,13 @@
         "patch"
       ],
       "automerge": true
+    },
+    {
+      "description": "The catalog app's own image is bumped by release-please, not Renovate",
+      "matchPackageNames": [
+        "ghcr.io/cedricziel/ugos-apps-catalog"
+      ],
+      "enabled": false
     }
   ]
 }

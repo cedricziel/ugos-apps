@@ -10,6 +10,14 @@ A catalog of self-hosted apps for UGREEN NAS devices running UGOS Pro, and a cat
 
 Each app in [`catalog/`](catalog) is a Docker Compose file, a small `app.yaml` with its name, settings and version, and an icon. Every merge publishes the catalog as a `catalog-*` release. The catalog app reads the newest one, installs apps on your NAS and shows when an update is available.
 
+## Install the catalog app
+
+1. Get a developer authorization for your NAS from UGREEN, rename it to `ugdev.sig`, upload it to the admin user's Personal Folder and click **Authorize** in App Center → Settings → App Development Settings.
+2. Download the `.upk` from the newest `app-v*` [release](../../releases).
+3. In App Center, choose **Manual install** and select it. Updates to the catalog app arrive the same way; apps inside it update with one click.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) to add or update apps.
+
 ## Check an entry
 
 ```sh

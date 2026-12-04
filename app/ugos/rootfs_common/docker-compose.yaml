@@ -1,0 +1,15 @@
+services:
+  catalog:
+    image: ghcr.io/cedricziel/ugos-apps-catalog:0.1.0 # x-release-please-version
+    restart: unless-stopped
+    # Loopback only: the UGOS gateway is the sole way in, so its admin headers can't be forged.
+    ports:
+      - 127.0.0.1:30299:8080
+    environment:
+      - TZ=${TZ}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - catalog-data:/data
+
+volumes:
+  catalog-data:

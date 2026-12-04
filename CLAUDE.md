@@ -18,7 +18,8 @@ A catalog of Docker apps for UGREEN UGOS Pro NAS devices (NASync series, amd64),
 - `catalog/<app_id>/`: `app.yaml` (a subset of UGOS `project.yaml`, spec 2.1), `docker-compose.yaml`, `icon.png` (256×256).
 - `crates/catalog/`: entry model, policy (`Entry::validate`) and the `catalog.json` index. The catalog app reuses it.
 - `app/`: the catalog app (axum). Installs entries as `docker compose` projects `ugos-<id>`; state in `<data>/apps/<id>/` (0600, holds secrets). Every request needs `Ugreen-User-Type: admin` from the UGOS gateway; writes are JSON-only as the CSRF guard. `Runner` abstracts Docker so `app/tests/api.rs` never touches it.
-- Releases: `catalog-<YYYYMMDD>.<n>` carries `catalog.json` + icons and is never marked latest.
+- `app/ugos/`: the catalog app's own UGOS package (`project.yaml`, compose, icon), built by `scripts/pack.sh app/ugos <build>`.
+- Releases: `catalog-<YYYYMMDD>.<n>` carries `catalog.json` + icons and is never marked latest. `app-v<x.y.z>` (release-please, conventional commits under `app/`) pushes `ghcr.io/cedricziel/ugos-apps-catalog:<x.y.z>` and attaches the `.upk`; release-please bumps the `# x-release-please-version` lines in `app/ugos/`. The crate version stays 0.1.0.
 
 ## Skills
 

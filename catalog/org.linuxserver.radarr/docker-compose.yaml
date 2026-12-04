@@ -1,0 +1,16 @@
+services:
+  radarr:
+    image: lscr.io/linuxserver/radarr:7.0.3.10918-ls329
+    restart: unless-stopped
+    ports:
+      - 30304:7878
+    environment:
+      - TZ=${TZ}
+      - PUID=${PUID}
+      - PGID=${PGID}
+    volumes:
+      - radarr-config:/config
+      - ${DATA_PATH}:/data
+
+volumes:
+  radarr-config:

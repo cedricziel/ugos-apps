@@ -32,6 +32,17 @@
         "custom.regex"
       ],
       "groupName": "{{depName}}"
+    },
+    {
+      "description": "Patch updates of catalog images merge once validation and the smoke test pass",
+      "matchManagers": [
+        "docker-compose",
+        "custom.regex"
+      ],
+      "matchUpdateTypes": [
+        "patch"
+      ],
+      "automerge": true
     }
   ]
 }

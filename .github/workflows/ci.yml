@@ -22,5 +22,5 @@ jobs:
           cargo test --locked
       - name: Validate catalog and build the index
         run: |
-          cargo run -q --locked -p ugos-catalog -- validate catalog
-          cargo run -q --locked -p ugos-catalog -- build catalog dist
+          cargo run -q --locked -p ugos-catalog -- validate
+          cargo run -q --locked -p ugos-catalog -- build dist

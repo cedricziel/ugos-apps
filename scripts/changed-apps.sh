@@ -1,14 +1,12 @@
 #!/usr/bin/env bash
-# Print the app folders that changed between two commits and still exist.
-# A missing or all-zero base (first push of a branch) means every app.
+# Print the app folders that changed since their latest release tag (or were never released).
+# Comparing against tags, not the previous push, means a skipped or cancelled run is caught up next time.
 set -euo pipefail
 
-base=${1:-}
-head=${2:-HEAD}
-if [ -z "$base" ] || [ "$base" = 0000000000000000000000000000000000000000 ]; then
-  find apps -mindepth 1 -maxdepth 1 -type d | sort
-  exit 0
-fi
-git diff --name-only "$base" "$head" -- apps/ | cut -d/ -f1-2 | sort -u | while read -r dir; do
-  [ -d "$dir" ] && echo "$dir"
+find apps -mindepth 1 -maxdepth 1 -type d | sort | while read -r dir; do
+  app_id=$(basename "$dir")
+  last=$(git tag --list "$app_id-*" --sort=-creatordate | head -n1)
+  if [ -z "$last" ] || ! git diff --quiet "$last" HEAD -- "$dir"; then
+    echo "$dir"
+  fi
 done

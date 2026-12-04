@@ -34,12 +34,11 @@ jobs:
       - name: Release changed apps
         env:
           APP: ${{ inputs.app }}
-          BEFORE: ${{ github.event.before }}
         run: |
           if [ -n "$APP" ]; then
             apps=$APP
           else
-            apps=$(scripts/changed-apps.sh "$BEFORE" "$GITHUB_SHA")
+            apps=$(scripts/changed-apps.sh)
           fi
           [ -z "$apps" ] && { echo "No app changed"; exit 0; }
           # shellcheck disable=SC2086

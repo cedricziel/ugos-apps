@@ -1,0 +1,16 @@
+services:
+  jellyfin:
+    image: docker.io/jellyfin/jellyfin:12.4.20261026-211555
+    restart: unless-stopped
+    ports:
+      - 30301:8096
+    environment:
+      - TZ=${TZ}
+    volumes:
+      - jellyfin-config:/config
+      - jellyfin-cache:/cache
+      - ${DATA_PATH}:/data:ro
+
+volumes:
+  jellyfin-config:
+  jellyfin-cache:

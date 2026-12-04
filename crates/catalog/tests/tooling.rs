@@ -61,7 +61,7 @@ fn scaffolded_entry_passes_the_policy() {
     assert!(
         files
             .app_yaml
-            .contains("version: 1.23.16 # renovate: image=docker.io/louislam/uptime-kuma")
+            .contains("image: docker.io/louislam/uptime-kuma\n")
     );
     assert!(
         files
@@ -106,7 +106,7 @@ fn render_fills_in_values_and_requires_required_parameters() {
     let root = tempfile::tempdir().unwrap();
     let dir = root.path().join("com.example.demo");
     let app_yaml = r#"app_id: com.example.demo
-version: 1.0.0 # renovate: image=docker.io/example/demo
+image: docker.io/example/demo
 port: 30300
 parameters:
   - key: TOKEN
@@ -143,13 +143,14 @@ fn test_values_cover_every_parameter_type() {
     let root = tempfile::tempdir().unwrap();
     let dir = root.path().join("com.example.demo");
     let app_yaml = r#"app_id: com.example.demo
-version: 1.0.0 # renovate: image=docker.io/example/demo
+image: docker.io/example/demo
 parameters:
   - { key: SECRET, type: password, required: true, min_length: 16, i18n: { en-US: { name: S, description: S } } }
   - { key: DATA, type: path, required: true, i18n: { en-US: { name: D, description: D } } }
   - { key: COUNT, type: number, i18n: { en-US: { name: C, description: C } } }
   - { key: NAME, type: string, i18n: { en-US: { name: N, description: N } } }
   - { key: URL, type: string, test_value: "http://localhost:8080", i18n: { en-US: { name: U, description: U } } }
+  - { key: PUID, type: number, default: "1000", i18n: { en-US: { name: P, description: P } } }
 i18n: { en-US: { name: Demo, description: Demo app, author: Example } }
 "#;
     write(&dir, app_yaml, "services: {}\n");
@@ -161,5 +162,30 @@ i18n: { en-US: { name: Demo, description: Demo app, author: Example } }
     assert_eq!(values["COUNT"], "1");
     assert_eq!(values["NAME"], "test");
     assert_eq!(values["URL"], "http://localhost:8080");
+    assert_eq!(values["PUID"], "1000");
     assert_eq!(values["TZ"], "UTC");
+}
+
+#[test]
+fn render_uses_defaults_for_missing_values() {
+    let root = tempfile::tempdir().unwrap();
+    let dir = root.path().join("com.example.demo");
+    let app_yaml = r#"app_id: com.example.demo
+image: docker.io/example/demo
+parameters:
+  - { key: PUID, type: number, required: true, default: "1000", i18n: { en-US: { name: P, description: P } } }
+i18n: { en-US: { name: Demo, description: Demo app, author: Example } }
+"#;
+    let compose = "services:\n  demo:\n    image: docker.io/example/demo:1.0.0\n    environment:\n      - PUID=${PUID}\n";
+    write(&dir, app_yaml, compose);
+    let entry = Entry::load(&dir).unwrap();
+    let rendered = render(&entry, &BTreeMap::new(), false).unwrap();
+    assert!(rendered.contains("PUID=1000"), "{rendered}");
+    let rendered = render(
+        &entry,
+        &BTreeMap::from([("PUID".into(), "1001".into())]),
+        false,
+    )
+    .unwrap();
+    assert!(rendered.contains("PUID=1001"), "{rendered}");
 }

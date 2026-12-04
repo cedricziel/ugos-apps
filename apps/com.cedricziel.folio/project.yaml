@@ -1,0 +1,37 @@
+spec_version: "2.1"
+app_id: com.cedricziel.folio
+version: 0.19.0 # renovate: image=ghcr.io/cedricziel/folio
+support_arch: [amd64]
+product_series: [nasync]
+supports: [pc, app]
+tag_types: [utility]
+is_docker_app: true
+port: 30300
+open_type: tab
+depend_fw_version: "1.13.0.0000"
+depend_docker_version: "1.7.0.0000"
+source_code_link: ["https://github.com/cedricziel/folio"]
+license_agreement_link: ["https://github.com/cedricziel/folio/blob/main/LICENSE"]
+parameters:
+  - key: FOLIO_SETUP_TOKEN
+    type: password
+    required: true
+    min_length: 16
+    i18n:
+      en-US:
+        name: Setup token
+        description: One-time secret for the first-run /setup page, at least 16 characters. Open http://<nas>:30300/setup?token=<this token> to create the first user.
+      de-DE:
+        name: Setup-Token
+        description: Einmaliges Geheimnis für die Ersteinrichtung unter /setup, mindestens 16 Zeichen. Öffne http://<nas>:30300/setup?token=<Token>, um den ersten Benutzer anzulegen.
+i18n:
+  en-US:
+    name: Folio
+    description: Self-hosted, AI-native document management. Scan, OCR, tag and search your paperwork.
+    author: Cedric Ziel
+    official: https://github.com/cedricziel/folio
+  de-DE:
+    name: Folio
+    description: Selbst gehostete, KI-gestützte Dokumentenverwaltung. Scannen, OCR, verschlagworten und durchsuchen.
+    author: Cedric Ziel
+    official: https://github.com/cedricziel/folio

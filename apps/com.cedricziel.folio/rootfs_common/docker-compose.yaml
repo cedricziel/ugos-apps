@@ -1,0 +1,15 @@
+services:
+  folio:
+    image: ghcr.io/cedricziel/folio:0.19.0
+    restart: unless-stopped
+    network_mode: bridge
+    ports:
+      - 30300:3000
+    environment:
+      - TZ=${TZ}
+      - FOLIO_AUTH__SETUP_TOKEN=${FOLIO_SETUP_TOKEN}
+    volumes:
+      - folio-data:/data
+
+volumes:
+  folio-data:

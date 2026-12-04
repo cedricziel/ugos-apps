@@ -1,0 +1,27 @@
+spec_version: "2.1"
+app_id: com.cedricziel.catalog
+version: 0.1.0 # x-release-please-version
+support_arch: [amd64]
+product_series: [nasync]
+supports: [pc]
+tag_types: [system]
+is_docker_app: true
+only_admin: true
+port: 30299
+proxy_path: catalog
+open_type: inner
+depend_fw_version: "1.13.0.0000"
+depend_docker_version: "1.7.0.0000"
+source_code_link: ["https://github.com/cedricziel/ugos-apps"]
+license_agreement_link: ["https://github.com/cedricziel/ugos-apps/blob/main/LICENSE"]
+i18n:
+  en-US:
+    name: App Catalog
+    description: Install and update self-hosted apps from the ugos-apps catalog with one click.
+    author: Cedric Ziel
+    official: https://github.com/cedricziel/ugos-apps
+  de-DE:
+    name: App-Katalog
+    description: Selbst gehostete Apps aus dem ugos-apps-Katalog mit einem Klick installieren und aktualisieren.
+    author: Cedric Ziel
+    official: https://github.com/cedricziel/ugos-apps

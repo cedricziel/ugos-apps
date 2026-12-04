@@ -13,6 +13,18 @@ depend_docker_version: "1.7.0.0000"
 source_code_link: ["https://github.com/cedricziel/folio"]
 license_agreement_link: ["https://github.com/cedricziel/folio/blob/main/LICENSE"]
 parameters:
+  - key: FOLIO_PUBLIC_URL
+    type: string
+    required: true
+    verify_regexp: "^https?://"
+    test_value: "http://localhost:3000"
+    i18n:
+      en-US:
+        name: Public URL
+        description: The address you open Folio at, for example http://192.168.1.10:30300 or https://folio.example.com.
+      de-DE:
+        name: Öffentliche URL
+        description: Die Adresse, unter der du Folio öffnest, zum Beispiel http://192.168.1.10:30300 oder https://folio.example.com.
   - key: FOLIO_SETUP_TOKEN
     type: password
     required: true

@@ -6,14 +6,15 @@ use std::process::{Command, ExitCode};
 use anyhow::{Context, Result, bail};
 use ugos_catalog::scaffold::{ImageInfo, free_port, scaffold, split_image};
 use ugos_catalog::{
-    COMPOSE_FILE, Entry, ICON_FILE, MANIFEST_FILE, index, load_all, render, validate_all,
+    COMPOSE_FILE, Entry, ICON_FILE, MANIFEST_FILE, index, load_all, render, test_values,
+    validate_all,
 };
 
 const CATALOG: &str = "catalog";
 const USAGE: &str = "usage:
   catalog validate [<app_id>...]                     check entries (all by default) against the policy
   catalog new <image:tag> [--id <app_id>]            draft catalog/<app_id>/ from an image's metadata
-  catalog render <app_id> [--set KEY=VALUE]... [--isolated]
+  catalog render <app_id> [--set KEY=VALUE]... [--isolated] [--test <path-root>]
                                                      print the compose file with values filled in
   catalog build <out-dir>                            write catalog.json and icons";
 
@@ -118,10 +119,12 @@ fn render_cmd(args: &[String]) -> Result<ExitCode> {
     };
     let mut values = BTreeMap::from([("TZ".to_string(), "UTC".to_string())]);
     let mut isolated = false;
+    let mut test_root: Option<String> = None;
     let mut flags = flags.iter();
     while let Some(flag) = flags.next() {
         match flag.as_str() {
             "--isolated" => isolated = true,
+            "--test" => test_root = Some(flags.next().context("--test needs a folder")?.clone()),
             "--set" => {
                 let pair = flags.next().context("--set needs KEY=VALUE")?;
                 let (k, v) = pair.split_once('=').context("--set needs KEY=VALUE")?;
@@ -131,6 +134,12 @@ fn render_cmd(args: &[String]) -> Result<ExitCode> {
         }
     }
     let entry = Entry::load(&Path::new(CATALOG).join(id))?;
+    if let Some(root) = test_root {
+        let mut defaults = test_values(&entry, Path::new(&root));
+        defaults.append(&mut values);
+        values = defaults;
+        isolated = true;
+    }
     print!("{}", render(&entry, &values, isolated)?);
     Ok(ExitCode::SUCCESS)
 }

@@ -24,3 +24,20 @@ jobs:
         run: |
           cargo run -q --locked -p ugos-catalog -- validate
           cargo run -q --locked -p ugos-catalog -- build dist
+
+  smoke:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Start every changed catalog entry
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          for id in $(git diff --name-only "$BASE" HEAD -- catalog/ | cut -d/ -f2 | sort -u); do
+            if [ -d "catalog/$id" ]; then
+              scripts/test-app.sh "$id"
+            fi
+          done

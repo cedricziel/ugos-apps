@@ -7,6 +7,7 @@ services:
       - 30300:3000
     environment:
       - TZ=${TZ}
+      - FOLIO_SERVER__PUBLIC_URL=${FOLIO_PUBLIC_URL}
       - FOLIO_AUTH__SETUP_TOKEN=${FOLIO_SETUP_TOKEN}
     volumes:
       - folio-data:/data

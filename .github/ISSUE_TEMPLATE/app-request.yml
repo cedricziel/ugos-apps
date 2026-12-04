@@ -1,0 +1,27 @@
+name: Request an app
+description: Ask for an app to be added to the catalog
+title: "Add <App Name>"
+labels: [app-request]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: App name
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Project homepage or source repository
+    validations:
+      required: true
+  - type: input
+    id: image
+    attributes:
+      label: Official container image
+      placeholder: ghcr.io/owner/app
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything special?
+      description: Settings it needs, extra services such as a database, or NAS folders it should see.

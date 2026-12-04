@@ -225,7 +225,11 @@ impl Entry {
                 };
                 let from_path_param =
                     variable_name(&source).is_some_and(|v| path_params.contains(v));
-                if source.starts_with('/') || (source.starts_with('$') && !from_path_param) {
+                if source.starts_with('/')
+                    || source.starts_with('.')
+                    || source.starts_with('~')
+                    || (source.starts_with('$') && !from_path_param)
+                {
                     problems.push(format!(
                         "service {name}: host mount {source} is not allowed; use a named volume or a path parameter"
                     ));
@@ -320,9 +324,22 @@ pub fn validate_all(entries: &[Entry]) -> Vec<String> {
 /// Required parameters must have a non-empty value. With `isolated`, published
 /// ports move to random loopback ports so a test run cannot collide with real apps.
 pub fn render(entry: &Entry, values: &BTreeMap<String, String>, isolated: bool) -> Result<String> {
-    let missing: Vec<&str> = entry
-        .manifest
-        .parameters
+    render_compose(
+        &entry.manifest.parameters,
+        &entry.compose_text,
+        values,
+        isolated,
+    )
+}
+
+/// [`render`] for a compose file and its parameters from any source, such as `catalog.json`.
+pub fn render_compose(
+    parameters: &[Parameter],
+    compose_text: &str,
+    values: &BTreeMap<String, String>,
+    isolated: bool,
+) -> Result<String> {
+    let missing: Vec<&str> = parameters
         .iter()
         .filter(|p| p.required && values.get(&p.key).is_none_or(String::is_empty))
         .map(|p| p.key.as_str())
@@ -331,7 +348,7 @@ pub fn render(entry: &Entry, values: &BTreeMap<String, String>, isolated: bool) 
         anyhow::bail!("missing required parameters: {}", missing.join(", "));
     }
 
-    let mut compose: Value = yaml_serde::from_str(&entry.compose_text)?;
+    let mut compose: Value = yaml_serde::from_str(compose_text)?;
     substitute(&mut compose, values);
     if isolated && let Some(services) = compose.get_mut("services").and_then(Value::as_mapping_mut)
     {
@@ -401,13 +418,13 @@ pub fn load_all(root: &Path) -> Result<Vec<Entry>> {
     dirs.iter().map(|d| Entry::load(d)).collect()
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct Index {
     pub schema: u32,
     pub apps: Vec<IndexApp>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct IndexApp {
     pub id: String,
     pub version: String,

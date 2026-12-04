@@ -217,3 +217,12 @@ fn reports_a_missing_icon_as_a_problem() {
     fs::remove_file(dir.join("icon.png")).unwrap();
     assert_flags(&Entry::load(&dir).unwrap().validate(), "missing");
 }
+
+#[test]
+fn rejects_relative_host_mounts() {
+    let compose = COMPOSE.replace(
+        "      - cache:/cache\n",
+        "      - ./config:/config\n      - cache:/cache\n",
+    );
+    assert_flags(&problems(MANIFEST, &compose), "./config");
+}

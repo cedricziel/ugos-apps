@@ -1,0 +1,21 @@
+[package]
+name = "ugos-catalog-app"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Installs and updates catalog apps on a UGOS NAS through docker compose"
+
+[dependencies]
+ugos-catalog = { path = "../crates/catalog" }
+anyhow.workspace = true
+axum.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+
+[dev-dependencies]
+http-body-util.workspace = true
+tempfile.workspace = true
+tower.workspace = true

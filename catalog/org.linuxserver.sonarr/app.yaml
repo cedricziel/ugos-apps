@@ -1,0 +1,59 @@
+spec_version: "2.1"
+app_id: org.linuxserver.sonarr
+image: lscr.io/linuxserver/sonarr
+support_arch: [amd64]
+product_series: [nasync]
+supports: [pc, app]
+tag_types: [media]
+is_docker_app: true
+port: 30303
+open_type: tab
+depend_fw_version: "1.13.0.0000"
+depend_docker_version: "1.7.0.0000"
+source_code_link: ["https://github.com/Sonarr/Sonarr", "https://github.com/linuxserver/docker-sonarr"]
+license_agreement_link: ["https://github.com/Sonarr/Sonarr/blob/HEAD/LICENSE.md"]
+parameters:
+  - key: DATA_PATH
+    type: path
+    required: true
+    default: /volume1/media
+    i18n:
+      en-US:
+        name: Media and downloads folder
+        description: "Shared folder mounted at /data. Keep downloads and libraries in it (e.g. /data/downloads, /data/tv, /data/movies, /data/music) so imports are instant hardlinks. Use the same folder for every media app."
+      de-DE:
+        name: Medien- und Download-Ordner
+        description: "Freigegebener Ordner, eingebunden als /data. Downloads und Bibliotheken gehören hinein (z. B. /data/downloads, /data/tv, /data/movies, /data/music), damit Importe als Hardlinks sofort fertig sind. Für alle Medien-Apps denselben Ordner verwenden."
+  - key: PUID
+    type: number
+    required: true
+    default: "1000"
+    i18n:
+      en-US:
+        name: User ID
+        description: "Files are written as this user. 1000 is the first user created on UGOS."
+      de-DE:
+        name: Benutzer-ID
+        description: "Dateien werden als dieser Benutzer geschrieben. 1000 ist der erste unter UGOS angelegte Benutzer."
+  - key: PGID
+    type: number
+    required: true
+    default: "100"
+    i18n:
+      en-US:
+        name: Group ID
+        description: "Files are written with this group. 100 is the UGOS group \"users\"."
+      de-DE:
+        name: Gruppen-ID
+        description: "Dateien werden mit dieser Gruppe geschrieben. 100 ist die UGOS-Gruppe \"users\"."
+i18n:
+  en-US:
+    name: Sonarr
+    description: "Finds, downloads and organizes TV series as new episodes come out."
+    author: "Sonarr team, packaged by LinuxServer.io"
+    official: https://sonarr.tv
+  de-DE:
+    name: Sonarr
+    description: "Findet, lädt und sortiert Serien, sobald neue Folgen erscheinen."
+    author: "Sonarr-Team, Paket von LinuxServer.io"
+    official: https://sonarr.tv

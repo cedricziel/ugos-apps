@@ -1,0 +1,48 @@
+spec_version: "2.1"
+app_id: org.linuxserver.prowlarr
+image: lscr.io/linuxserver/prowlarr
+support_arch: [amd64]
+product_series: [nasync]
+supports: [pc, app]
+tag_types: [media]
+is_docker_app: true
+port: 30302
+open_type: tab
+depend_fw_version: "1.13.0.0000"
+depend_docker_version: "1.7.0.0000"
+source_code_link: ["https://github.com/Prowlarr/Prowlarr", "https://github.com/linuxserver/docker-prowlarr"]
+license_agreement_link: ["https://github.com/Prowlarr/Prowlarr/blob/HEAD/LICENSE"]
+parameters:
+  - key: PUID
+    type: number
+    required: true
+    default: "1000"
+    i18n:
+      en-US:
+        name: User ID
+        description: "Files are written as this user. 1000 is the first user created on UGOS."
+      de-DE:
+        name: Benutzer-ID
+        description: "Dateien werden als dieser Benutzer geschrieben. 1000 ist der erste unter UGOS angelegte Benutzer."
+  - key: PGID
+    type: number
+    required: true
+    default: "100"
+    i18n:
+      en-US:
+        name: Group ID
+        description: "Files are written with this group. 100 is the UGOS group \"users\"."
+      de-DE:
+        name: Gruppen-ID
+        description: "Dateien werden mit dieser Gruppe geschrieben. 100 ist die UGOS-Gruppe \"users\"."
+i18n:
+  en-US:
+    name: Prowlarr
+    description: "Indexer manager for Sonarr, Radarr and Lidarr: add your indexers once and sync them to every app."
+    author: "Prowlarr team, packaged by LinuxServer.io"
+    official: https://prowlarr.com
+  de-DE:
+    name: Prowlarr
+    description: "Indexer-Verwaltung für Sonarr, Radarr und Lidarr: Indexer einmal anlegen und an alle Apps verteilen."
+    author: "Prowlarr-Team, Paket von LinuxServer.io"
+    official: https://prowlarr.com

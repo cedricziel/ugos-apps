@@ -1,0 +1,16 @@
+services:
+  sabnzbd:
+    image: lscr.io/linuxserver/sabnzbd:5.1.3-ls284
+    restart: unless-stopped
+    ports:
+      - 30306:8080
+    environment:
+      - TZ=${TZ}
+      - PUID=${PUID}
+      - PGID=${PGID}
+    volumes:
+      - sabnzbd-config:/config
+      - ${DATA_PATH}:/data
+
+volumes:
+  sabnzbd-config:

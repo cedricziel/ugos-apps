@@ -1,0 +1,37 @@
+spec_version: "2.1"
+app_id: org.jellyfin.jellyfin
+image: docker.io/jellyfin/jellyfin
+support_arch: [amd64]
+product_series: [nasync]
+supports: [pc, app]
+tag_types: [media]
+is_docker_app: true
+port: 30301
+open_type: tab
+depend_fw_version: "1.13.0.0000"
+depend_docker_version: "1.7.0.0000"
+source_code_link: ["https://github.com/jellyfin/jellyfin"]
+license_agreement_link: ["https://github.com/jellyfin/jellyfin/blob/master/LICENSE"]
+parameters:
+  - key: DATA_PATH
+    type: path
+    required: true
+    default: /volume1/media
+    i18n:
+      en-US:
+        name: Media folder
+        description: "Shared folder with your libraries, mounted read-only at /data. Add libraries such as /data/movies, /data/tv and /data/music in Jellyfin's setup."
+      de-DE:
+        name: Medienordner
+        description: "Freigegebener Ordner mit deinen Bibliotheken, schreibgeschützt eingebunden als /data. Bibliotheken wie /data/movies, /data/tv und /data/music legst du in der Jellyfin-Einrichtung an."
+i18n:
+  en-US:
+    name: Jellyfin
+    description: "Free media server. Stream your movies, shows and music to any device."
+    author: "Jellyfin project"
+    official: https://jellyfin.org
+  de-DE:
+    name: Jellyfin
+    description: "Freier Medienserver. Streamt Filme, Serien und Musik auf jedes Gerät."
+    author: "Jellyfin-Projekt"
+    official: https://jellyfin.org
